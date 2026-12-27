@@ -59,8 +59,32 @@ test('2026年全部放假日期与国务院通知一致，普通周末继续按�
     assert.equal(getDayType(new Date(2026, 10, 9, 12)), 'weekday');
 });
 
+test('2027年全部放假日期与国务院通知一致，补班按工作日查询', () => {
+    const holidays = [
+        '01-01', '01-02', '01-03',
+        '02-05', '02-06', '02-07', '02-08', '02-09', '02-10', '02-11', '02-12', '02-13',
+        '04-03', '04-04', '04-05',
+        '05-01', '05-02', '05-03', '05-04', '05-05',
+        '06-09', '09-15',
+        '10-01', '10-02', '10-03', '10-04', '10-05', '10-06', '10-07',
+    ];
+    const workdays = ['01-31', '02-14', '05-08', '09-26', '10-09'];
+    for (const date of holidays) assert.equal(getDayType(new Date(`2027-${date}T12:00:00`)), 'holiday', date);
+    for (const date of workdays) {
+        const day = getDayType(new Date(`2027-${date}T12:00:00`));
+        assert.equal(day, 'weekday', date);
+        assert.equal(getDepartures('loop1', 'route1', day).length, 28);
+        assert.deepEqual(getDepartures('shuttle', 'route2', day), getDepartures('shuttle', 'route2', 'weekday'));
+    }
+    assert.equal(getDayType(new Date(2027, 0, 4, 12)), 'weekday');
+    assert.equal(getDayType(new Date(2027, 0, 9, 12)), 'saturday');
+    assert.equal(getDayType(new Date(2027, 0, 10, 12)), 'sunday');
+    assert.deepEqual(findFirstBusAfter('loop1', 'route1', new Date(2027, 0, 30, 23)), { label: '1月31日', time: '07:30', buses: [{ line: '一号院环线', count: 1 }] });
+});
+
 test('节假日和未收录年份不提供未经确认的班次', () => {
     assert.equal(getDayType(new Date(2003, 0, 1)), 'unknown');
+    assert.equal(getDayType(new Date(2028, 0, 1)), 'unknown');
     assert.equal(getDayType(new Date(9999, 0, 1)), 'unknown');
     for (const day of ['holiday', 'unknown']) {
         for (const route of ['route1', 'route2']) {
